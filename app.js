@@ -7,6 +7,10 @@
   const DATA_SOURCE = document.querySelector('meta[name="heye-data-source"]')?.content || 'embedded';
   const REMOTE_MODE = DATA_SOURCE === 'github-private';
   const DATA_REPO = 'yun-ai-base/hinge-intimacy';
+  const REMEMBER_TTL = 30 * 24 * 60 * 60 * 1000;
+  const REMEMBER_DB = 'heye-device-v1';
+  const REMEMBER_STORE = 'remembered';
+  const REMEMBER_AAD = new TextEncoder().encode('heye/v1/remembered');
   const AAD = new TextEncoder().encode('heye/v1/content');
   const MEDIA_AAD_PREFIX = 'heye/v1/media/';
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -23,7 +27,7 @@
   const ui = {
     content: null, mediaKey: null, mediaUrls: new Map(), guideById: new Map(), categoryById: new Map(), difficultyByKey: new Map(), searchIndex: new Map(),
     masked: false, galleryCategory: 'all', galleryDifficulty: 'all', galleryQuery: '', galleryPage: 1,
-    lang: 'zh', busy: false, lastActivity: Date.now(), idleTimer: null, toastTimer: null, currentGuideId: null
+    lang: 'zh', busy: false, lastActivity: Date.now(), idleTimer: null, toastTimer: null, currentGuideId: null, remembered: null
   };
 
   const gate = $('#gate');
@@ -41,6 +45,8 @@
   const githubTokenInput = $('#github-token');
   const githubTokenField = $('#github-token-field');
   const toggleToken = $('#toggle-token');
+  const rememberCheckbox = $('#remember-device');
+  const forgetDeviceBtn = $('#forget-device');
   const textEncoder = new TextEncoder();
 
   /* ---------------------------------------------------------------------
@@ -264,6 +270,125 @@
     let json = source.slice(equalsAt + 1).trim();
     if (json.endsWith(';')) json = json.slice(0, -1).trim();
     try { return JSON.parse(json); } catch (cause) { throw githubFailure('GITHUB_DATA'); }
+  }
+
+  /* ---------------------------------------------------------------------
+     Optional "remember on this device" (default off).
+
+     The passphrase and (in remote mode) the read-only GitHub token are
+     encrypted with a random non-extractable AES-GCM key held in IndexedDB.
+     The blob expires after REMEMBER_TTL. Manual lock or "forget this device"
+     deletes both. This is a convenience trade-off: any script running with
+     access to this origin/device can still use the stored key.
+     --------------------------------------------------------------------- */
+  function openRememberDb() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in globalThis)) { reject(new Error('IndexedDB unavailable')); return; }
+      let request;
+      try { request = indexedDB.open(REMEMBER_DB, 1); } catch (err) { reject(err); return; }
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(REMEMBER_STORE)) db.createObjectStore(REMEMBER_STORE);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
+      request.onblocked = () => reject(new Error('IndexedDB blocked'));
+    });
+  }
+
+  async function withRememberDb(fn) {
+    const db = await openRememberDb();
+    try { return await fn(db); } finally { db.close(); }
+  }
+
+  function rememberGet(db, key) {
+    return new Promise((resolve, reject) => {
+      let request;
+      try { request = db.transaction(REMEMBER_STORE, 'readonly').objectStore(REMEMBER_STORE).get(key); } catch (err) { reject(err); return; }
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('IndexedDB read failed'));
+    });
+  }
+
+  function rememberPut(db, entries) {
+    return new Promise((resolve, reject) => {
+      let tx;
+      try {
+        tx = db.transaction(REMEMBER_STORE, 'readwrite');
+        const store = tx.objectStore(REMEMBER_STORE);
+        for (const [key, value] of entries) store.put(value, key);
+      } catch (err) { reject(err); return; }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
+    });
+  }
+
+  function rememberDelete(db, keys) {
+    return new Promise((resolve, reject) => {
+      let tx;
+      try {
+        tx = db.transaction(REMEMBER_STORE, 'readwrite');
+        const store = tx.objectStore(REMEMBER_STORE);
+        for (const key of keys) store.delete(key);
+      } catch (err) { reject(err); return; }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('IndexedDB delete failed'));
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB delete aborted'));
+    });
+  }
+
+  async function clearRememberedCredentials() {
+    ui.remembered = null;
+    try {
+      await withRememberDb((db) => rememberDelete(db, ['credentials', 'wrapKey']));
+    } catch (err) { /* storage unavailable: nothing to clear */ }
+    syncRememberControls();
+  }
+
+  function syncRememberControls() {
+    if (forgetDeviceBtn) forgetDeviceBtn.hidden = !(ui.remembered && rememberCheckbox && rememberCheckbox.checked);
+  }
+
+  async function saveRememberedCredentials(passphrase, token) {
+    if (!globalThis.crypto || !globalThis.crypto.subtle) throw new Error('Web Crypto unavailable');
+    const expiresAt = Date.now() + REMEMBER_TTL;
+    const plaintext = textEncoder.encode(JSON.stringify({ v: 1, passphrase, token, expiresAt }));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    await withRememberDb(async (db) => {
+      let wrapKey = await rememberGet(db, 'wrapKey');
+      if (!wrapKey || wrapKey.type !== 'secret' || !wrapKey.algorithm || wrapKey.algorithm.name !== 'AES-GCM') {
+        wrapKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        await rememberPut(db, [['wrapKey', wrapKey]]);
+      }
+      const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: REMEMBER_AAD }, wrapKey, plaintext);
+      await rememberPut(db, [['credentials', { iv, ciphertext, expiresAt }]]);
+    });
+    return expiresAt;
+  }
+
+  async function loadRememberedCredentials() {
+    if (!globalThis.crypto || !globalThis.crypto.subtle) return null;
+    return withRememberDb(async (db) => {
+      const record = await rememberGet(db, 'credentials');
+      if (!record) return null;
+      if (!Number.isFinite(record.expiresAt) || record.expiresAt <= Date.now()) {
+        await rememberDelete(db, ['credentials', 'wrapKey']);
+        return null;
+      }
+      const wrapKey = await rememberGet(db, 'wrapKey');
+      if (!wrapKey) { await rememberDelete(db, ['credentials']); return null; }
+      try {
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: record.iv, additionalData: REMEMBER_AAD }, wrapKey, record.ciphertext);
+        const saved = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plain));
+        if (!saved || saved.v !== 1 || typeof saved.passphrase !== 'string' || !saved.passphrase) throw new Error('Bad remembered record');
+        if (REMOTE_MODE && (!saved.token || typeof saved.token !== 'string')) throw new Error('Missing remembered token');
+        return { passphrase: saved.passphrase, token: typeof saved.token === 'string' ? saved.token : '', expiresAt: record.expiresAt };
+      } catch (err) {
+        await rememberDelete(db, ['credentials', 'wrapKey']);
+        return null;
+      }
+    }).catch(() => null);
   }
 
   function revokeAllMedia() {
@@ -1130,6 +1255,22 @@
       ui.masked = false;
       ui.lang = 'zh';
       document.documentElement.lang = 'zh-CN';
+      let rememberFailed = false;
+      if (rememberCheckbox) {
+        if (rememberCheckbox.checked) {
+          try {
+            const expiresAt = await saveRememberedCredentials(passphrase, REMOTE_MODE ? githubToken : '');
+            ui.remembered = { passphrase, token: REMOTE_MODE ? githubToken : '', expiresAt };
+          } catch (err) {
+            rememberFailed = true;
+            ui.remembered = null;
+            rememberCheckbox.checked = false;
+          }
+        } else {
+          await clearRememberedCredentials();
+        }
+      }
+      syncRememberControls();
       passInput.value = '';
       if (githubTokenInput) githubTokenInput.value = '';
       setGateMessage(unlockError, '');
@@ -1141,6 +1282,7 @@
       window.scrollTo(0, 0);
       startIdleWatch();
       setUnlockBusy(false);
+      if (rememberFailed) showToast('已解锁，但当前浏览器无法保存「在本设备记住」设置。');
       main.focus({ preventScroll: true });
     } catch (err) {
       newlyCreated.clear();
@@ -1182,7 +1324,12 @@
 
   function lockApp(reason = 'manual') {
     if (!ui.content) return;
+    const remembered = ui.remembered;
     clearSessionData();
+    if (reason === 'manual') {
+      if (rememberCheckbox) rememberCheckbox.checked = false;
+      void clearRememberedCredentials();
+    }
     setMobileMenu(false);
     header.innerHTML = '';
     main.innerHTML = '';
@@ -1203,10 +1350,16 @@
       toggleToken.setAttribute('aria-pressed', 'false');
       toggleToken.setAttribute('aria-label', '显示令牌');
     }
+    if (reason !== 'manual' && remembered) {
+      passInput.value = remembered.passphrase;
+      if (REMOTE_MODE && githubTokenInput) githubTokenInput.value = remembered.token;
+      if (rememberCheckbox) rememberCheckbox.checked = true;
+    }
+    syncRememberControls();
     adultCheck.checked = false;
     setGateMessage(unlockError, '');
-    if (reason === 'timeout') setGateMessage(unlockNotice, '已闲置 15 分钟，图文已自动收起。重新输入口令即可继续阅读。');
-    else setGateMessage(unlockNotice, '已锁定，当前页面上的图文与临时图片地址已收起。需要时请重新输入口令。');
+    if (reason === 'timeout') setGateMessage(unlockNotice, remembered ? '已闲置 15 分钟，图文已自动收起。已填入本设备记住的凭据，确认 18+ 后可再次解锁。' : '已闲置 15 分钟，图文已自动收起。重新输入口令即可继续阅读。');
+    else setGateMessage(unlockNotice, '已锁定，当前页面上的图文与临时图片地址已收起。本设备记住的凭据已清除，需要重新输入。');
     updateUnlockState();
     window.scrollTo(0, 0);
     setTimeout(() => passInput.focus({ preventScroll: true }), 80);
@@ -1225,6 +1378,19 @@
   function stopIdleWatch() {
     if (ui.idleTimer) clearInterval(ui.idleTimer);
     ui.idleTimer = null;
+  }
+
+  async function restoreRememberedCredentials() {
+    if (!rememberCheckbox) return;
+    const saved = await loadRememberedCredentials();
+    if (!saved) return;
+    ui.remembered = saved;
+    passInput.value = saved.passphrase;
+    if (REMOTE_MODE && githubTokenInput) githubTokenInput.value = saved.token;
+    rememberCheckbox.checked = true;
+    syncRememberControls();
+    setGateMessage(unlockNotice, REMOTE_MODE ? '已从此设备恢复记住的口令与只读令牌。请确认已年满 18 周岁后点击解锁。' : '已从此设备恢复记住的口令。请确认已年满 18 周岁后点击解锁。');
+    updateUnlockState();
   }
 
   ['pointerdown', 'keydown', 'wheel', 'touchstart', 'focusin'].forEach((name) => {
@@ -1258,6 +1424,27 @@
       githubTokenInput.focus();
     });
   }
+  if (rememberCheckbox) {
+    rememberCheckbox.addEventListener('change', () => {
+      if (!rememberCheckbox.checked) {
+        ui.remembered = null;
+        void clearRememberedCredentials();
+      }
+      syncRememberControls();
+    });
+  }
+  if (forgetDeviceBtn) {
+    forgetDeviceBtn.addEventListener('click', async () => {
+      if (rememberCheckbox) rememberCheckbox.checked = false;
+      passInput.value = '';
+      if (githubTokenInput) githubTokenInput.value = '';
+      await clearRememberedCredentials();
+      setGateMessage(unlockError, '');
+      setGateMessage(unlockNotice, REMOTE_MODE ? '已忘记本设备保存的口令与只读令牌，请重新输入。' : '已忘记本设备保存的口令，请重新输入。');
+      updateUnlockState();
+      passInput.focus();
+    });
+  }
   if (REMOTE_MODE && githubTokenField) githubTokenField.hidden = false;
   unlockForm.addEventListener('submit', handleUnlock);
 
@@ -1270,4 +1457,5 @@
     setGateMessage(unlockError, '加密内容没有加载成功。请确认 content.enc.js、media.enc.js 与 index.html 在同一目录。');
   }
   updateUnlockState();
+  void restoreRememberedCredentials();
 })();

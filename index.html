@@ -72,7 +72,7 @@
       <div class="gate__form-wrap">
         <span class="eyebrow"><i></i>Enter the private archive</span>
         <h1 class="gate__title">先确认口令，<br>再翻开这一页。</h1>
-        <p class="gate__intro">密文保存在私有 GitHub 仓库；阅读器在浏览器里通过 <strong>GitHub API</strong> 读取，再用 <strong>AES-256-GCM</strong> 在本机解密。令牌只发给 GitHub，口令只用于本机解密，两者都不会被保存。</p>
+        <p class="gate__intro">密文保存在私有 GitHub 仓库；阅读器通过 <strong>GitHub API</strong> 读取，再用 <strong>AES-256-GCM</strong> 在本机解密。令牌只发给 GitHub，口令只用于本机解密；默认不保存，只有勾选「在本设备记住」后才会加密保存在本浏览器 30 天。</p>
 
         <form id="unlock-form" class="unlock-form" novalidate>
           <label class="field-label" for="passphrase">访问口令</label>
@@ -88,7 +88,7 @@
               <input id="github-token" name="github-token" type="password" placeholder="github_pat_…（仅 Contents: Read-only）" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="github-token-hint">
               <button id="toggle-token" class="field-toggle" type="button" aria-label="显示令牌" aria-pressed="false">显示</button>
             </div>
-            <p id="github-token-hint" class="field-note">密文从私有仓库 <code>yun-ai-base/hinge-intimacy</code> 经 GitHub API 读取。令牌仅发送给 <code>api.github.com</code> 并保留在本页内存；请使用只对该仓库授予 <strong>Contents: Read-only</strong> 的细粒度令牌。</p>
+            <p id="github-token-hint" class="field-note">密文从私有仓库 <code>yun-ai-base/hinge-intimacy</code> 经 GitHub API 读取。令牌仅发送给 <code>api.github.com</code>；默认只保留在本页内存，只有勾选「在本设备记住」时才加密保存 30 天。请使用只对该仓库授予 <strong>Contents: Read-only</strong> 的细粒度令牌。</p>
           </div>
 
           <label class="adult-check" for="adult-checkbox">
@@ -96,6 +96,13 @@
             <span class="custom-check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.2 8.3 3 3.1 6.6-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             <span>我已年满 18 周岁，并了解本站是仅限私人使用的成人加密档案，不提供医疗诊断。</span>
           </label>
+
+          <label class="adult-check remember-check" for="remember-device">
+            <input id="remember-device" type="checkbox" name="remember-device">
+            <span class="custom-check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.2 8.3 3 3.1 6.6-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>在本设备记住 30 天<small>会加密保存访问口令与解锁凭据；手动锁定或点击「忘记此设备」即清除。共用设备请勿勾选。</small></span>
+          </label>
+          <button id="forget-device" class="remember-forget" type="button" hidden>忘记此设备</button>
 
           <p id="unlock-notice" class="gate__notice" role="status" aria-live="polite" hidden></p>
           <p id="unlock-error" class="form-error" role="alert" hidden></p>
@@ -111,7 +118,7 @@
           <span>PBKDF2 · 600,000 次</span>
           <span>正文 + 图片均加密</span>
         </div>
-        <p class="gate__fineprint">本页不含密文；密文只从私有仓库读取。口令不会离开浏览器，令牌也不会写入浏览器存储。刷新、锁定或重新打开后需要重新输入。</p>
+        <p class="gate__fineprint">本页不含密文；密文只从私有仓库读取。口令不会离开浏览器。默认不保存凭据；勾选「在本设备记住」后才会加密保存在本浏览器 30 天，手动锁定或点击「忘记此设备」即清除。</p>
       </div>
 
       <div class="gate__panel-foot">

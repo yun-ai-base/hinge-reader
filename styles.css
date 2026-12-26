@@ -325,6 +325,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .custom-check svg { width: 13px; height: 13px; }
 .adult-check input:checked + .custom-check { background: var(--forest); border-color: var(--forest); color: #FFF9EF; }
 .adult-check input:focus-visible + .custom-check { outline: 2px solid var(--terracotta-deep); outline-offset: 3px; }
+.remember-check { margin-top: -2px; }
+.remember-check small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; line-height: 1.65; }
+.remember-forget { align-self: flex-start; margin: -4px 0 0 29px; padding: 0; border: 0; background: none; color: var(--terracotta-deep); font: inherit; font-size: 11.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.remember-forget[hidden] { display: none; }
 .gate__notice { margin-top: 2px; padding: 11px 14px; border-radius: 10px; background: rgba(30, 55, 47, .07); color: var(--ink-soft); font-size: 12.8px; line-height: 1.7; }
 .form-error { margin-top: 2px; padding: 11px 14px; border: 1px solid rgba(163, 77, 50, .2); border-radius: 10px; background: rgba(198, 107, 75, .09); color: #8B3F2B; font-size: 12.8px; line-height: 1.7; }
 .unlock-form .btn--wide { margin-top: 5px; gap: 12px; }
