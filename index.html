@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN" data-archive-version="2.2.0">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1D352E">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>合页 · 私人图鉴</title>
+  <meta name="description" content="合页是一份受口令保护的私人图文档案。">
+  <meta name="heye-data-source" content="github-private">
+  <meta name="archive-version" content="2.2.0">
+  <link rel="icon" href="favicon.svg?v=2.2.0" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=2.2.0">
+</head>
+<body class="is-locked">
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <section id="gate" class="gate" aria-label="合页私人图鉴解锁入口">
+    <div class="gate__art">
+      <div class="gate__art-top">
+        <span class="micro micro--light">HINGE / PRIVATE JOURNAL</span>
+        <span class="micro micro--light">NO. 02 — 2026</span>
+      </div>
+
+      <div class="gate__ornament" aria-hidden="true">
+        <svg viewBox="0 0 720 590" fill="none">
+          <circle cx="470" cy="255" r="205" stroke="#F3E8D5" stroke-opacity=".2" stroke-width="1.5"/>
+          <circle cx="470" cy="255" r="172" fill="#CC7655"/>
+          <path d="M355 170C268 127 183 169 112 359c99 32 196 7 243-48V170Z" fill="#EEE3CC"/>
+          <path d="M365 170c87-43 172-1 243 189-99 32-196 7-243-48V170Z" fill="#B4C4A5"/>
+          <path d="M360 176v144" stroke="#1D352E" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M322 226c-46 0-83 14-117 35M324 267c-43 3-80 19-108 40M398 226c46 0 83 14 117 35M396 267c43 3 80 19 108 40" stroke="#1D352E" stroke-opacity=".36" stroke-width="2" stroke-linecap="round"/>
+          <path d="m156 112 5 16 16 5-16 5-5 16-5-16-16-5 16-5 5-16ZM564 74l4 12 12 4-12 4-4 12-4-12-12-4 12-4 4-12Z" fill="#EAC18B"/>
+          <circle cx="602" cy="358" r="6" fill="#1D352E" fill-opacity=".45"/>
+          <path d="M72 478c96-36 168-35 253 0 89 37 171 35 267-6 38-17 74-20 109-11" stroke="#F3E8D5" stroke-opacity=".34" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M84 499c89-28 159-24 235 5 89 33 172 30 263-8" stroke="#F3E8D5" stroke-opacity=".14" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="gate__statement">
+        <span class="gate__kicker">合页 · 私人加密图鉴</span>
+        <p class="gate__line">有些内容，<br>只适合关起门来<br><em>慢慢看。</em></p>
+        <p class="gate__latin">A private archive for quiet reading.</p>
+      </div>
+
+      <div class="gate__art-foot">
+        <span class="micro micro--light">234 篇原文 · 230 张原图</span>
+        <span class="gate__age">18+</span>
+      </div>
+    </div>
+
+    <div class="gate__panel">
+      <div class="gate__panel-top">
+        <div class="brand brand--gate" aria-label="合页 HINGE">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 44 44" fill="none">
+              <rect x="4" y="7" width="16" height="30" rx="8" fill="#C86B4D" transform="rotate(-7 4 7)"/>
+              <rect x="23" y="7" width="16" height="30" rx="8" fill="#1D352E" transform="rotate(7 23 7)"/>
+            </svg>
+          </span>
+          <span class="brand__word">合页</span>
+          <span class="brand__aside">HINGE<br>PRIVATE ARCHIVE</span>
+        </div>
+        <span class="gate__pill">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          私密阅读
+        </span>
+      </div>
+
+      <div class="gate__form-wrap">
+        <span class="eyebrow"><i></i>Enter the private archive</span>
+        <h1 class="gate__title">先确认口令，<br>再翻开这一页。</h1>
+        <p class="gate__intro">密文保存在私有 GitHub 仓库；阅读器在浏览器里通过 <strong>GitHub API</strong> 读取，再用 <strong>AES-256-GCM</strong> 在本机解密。令牌只发给 GitHub，口令只用于本机解密，两者都不会被保存。</p>
+
+        <form id="unlock-form" class="unlock-form" novalidate>
+          <label class="field-label" for="passphrase">访问口令</label>
+          <div class="field-control">
+            <input id="passphrase" name="passphrase" type="password" placeholder="输入你的访问口令" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-describedby="pass-hint">
+            <button id="toggle-pass" class="field-toggle" type="button" aria-label="显示口令" aria-pressed="false">显示</button>
+          </div>
+          <span id="pass-hint" class="sr-only">口令区分大小写。输入完成后选择下方确认框并按回车。</span>
+
+          <div id="github-token-field" class="field-group">
+            <label class="field-label" for="github-token">GitHub 只读令牌</label>
+            <div class="field-control">
+              <input id="github-token" name="github-token" type="password" placeholder="github_pat_…（仅 Contents: Read-only）" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="github-token-hint">
+              <button id="toggle-token" class="field-toggle" type="button" aria-label="显示令牌" aria-pressed="false">显示</button>
+            </div>
+            <p id="github-token-hint" class="field-note">密文从私有仓库 <code>yun-ai-base/hinge-intimacy</code> 经 GitHub API 读取。令牌仅发送给 <code>api.github.com</code> 并保留在本页内存；请使用只对该仓库授予 <strong>Contents: Read-only</strong> 的细粒度令牌。</p>
+          </div>
+
+          <label class="adult-check" for="adult-checkbox">
+            <input id="adult-checkbox" type="checkbox" name="adult">
+            <span class="custom-check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.2 8.3 3 3.1 6.6-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>我已年满 18 周岁，并了解本站是仅限私人使用的成人加密档案，不提供医疗诊断。</span>
+          </label>
+
+          <p id="unlock-notice" class="gate__notice" role="status" aria-live="polite" hidden></p>
+          <p id="unlock-error" class="form-error" role="alert" hidden></p>
+
+          <button id="unlock-btn" class="btn btn--primary btn--wide" type="submit" disabled>
+            <span class="btn__label">解锁私人档案</span>
+            <svg class="btn__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </form>
+
+        <div class="gate__specs" aria-label="加密与隐私特性">
+          <span>AES-256-GCM</span>
+          <span>PBKDF2 · 600,000 次</span>
+          <span>正文 + 图片均加密</span>
+        </div>
+        <p class="gate__fineprint">本页不含密文；密文只从私有仓库读取。口令不会离开浏览器，令牌也不会写入浏览器存储。刷新、锁定或重新打开后需要重新输入。</p>
+      </div>
+
+      <div class="gate__panel-foot">
+        <span class="micro">© 2026 合页 HINGE</span>
+        <span class="micro">KEEP IT BETWEEN US.</span>
+      </div>
+    </div>
+  </section>
+
+  <div id="app" class="app" hidden>
+    <header id="site-header" class="site-header"></header>
+    <main id="main" tabindex="-1"></main>
+    <footer id="site-footer" class="site-footer"></footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript>
+    <div class="noscript">合页需要启用 JavaScript 才能在本机解密图文。请启用后重新打开页面。</div>
+  </noscript>
+
+<script src="app.js?v=2.2.0"></script>
+</body>
+</html>

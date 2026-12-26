@@ -1,0 +1,5 @@
+.authoring/
+content.enc.js
+media.enc.js
+*.token
+.env
